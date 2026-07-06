@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saques">
+<meta name="theme-color" content="#101613">
+<title>Entrenamiento de saques</title>
+<style>
+  :root{
+    --bg:#101613; --surface:#1A241E; --surface2:#223028; --rail:#4A3320;
+    --ivory:#EDE8DC; --muted:#8FA396; --yellow:#F2B705; --blue:#4E93C8;
+    --danger:#C0533F; --ok:#5FA86A;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; background:var(--bg); color:var(--ivory);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;}
+  body{padding-bottom:env(safe-area-inset-bottom);}
+  h1{margin:0; font-size:22px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;}
+  button{font-family:inherit; cursor:pointer;}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+
+  .wrap{max-width:520px; margin:0 auto;}
+  .head{padding:calc(16px + env(safe-area-inset-top)) 16px 8px; display:flex; align-items:center; gap:10px;}
+  .ball1{width:26px;height:26px;border-radius:50%;background:var(--yellow);color:#1A1405;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+    box-shadow:inset -3px -3px 6px rgba(0,0,0,.25); flex:none;}
+
+  .tabs{display:flex; gap:8px; padding:6px 16px 12px;}
+  .tab{flex:1; padding:11px 0; border-radius:999px; border:none; background:var(--surface);
+    color:var(--muted); font-weight:800; font-size:13px; letter-spacing:.08em; text-transform:uppercase;}
+  .tab.on{background:var(--ivory); color:#14100A;}
+
+  .pad{padding:0 16px;}
+  .field{margin-bottom:18px;}
+  .flabel{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+  .flabel > span:first-child{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700;}
+
+  .seg{display:flex; gap:8px;}
+  .seg button{flex:1; padding:13px 4px; border-radius:10px; border:1px solid var(--surface2);
+    background:var(--surface); color:var(--ivory); font-size:15px; font-weight:600; letter-spacing:.03em;}
+  .seg button.sel{border:2px solid var(--yellow); background:var(--yellow); color:#1A1405; font-weight:800;}
+  .seg button:disabled{opacity:.4;}
+
+  .nums{display:flex; gap:6px; flex-wrap:wrap;}
+  .nball{width:44px;height:44px;border-radius:50%;border:1px solid var(--surface2);
+    background:var(--surface); color:var(--ivory); font-size:18px; font-weight:800;}
+  .nball.sel{border:2px solid var(--yellow); background:var(--yellow); color:#1A1405;}
+
+  .table{background:var(--rail); border-radius:16px; padding:10px; box-shadow:inset 0 0 0 2px rgba(0,0,0,.3);}
+  .cloth{background:#245940; border-radius:8px; padding:6px; display:flex; flex-direction:column; gap:6px;}
+  .row{display:flex; gap:6px;}
+  .zone{flex:1; height:54px; border-radius:6px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.05); color:rgba(237,232,220,.5); font-size:11px; font-weight:600;
+    display:flex; align-items:center; justify-content:center;}
+  .zone.sel{border:2px solid var(--yellow); background:var(--yellow); color:#1A1405; font-size:20px;}
+  .zone.selw{border:2px solid var(--ivory); background:var(--ivory); color:#14100A; font-size:20px;}
+  .zone.heat{color:var(--ivory); font-size:18px; font-weight:800;}
+  .tableft{display:flex; justify-content:space-between; padding:6px 4px 0; font-size:10px;
+    color:rgba(237,232,220,.5); letter-spacing:.1em; text-transform:uppercase;}
+
+  .embbtn{margin-top:8px; width:100%; padding:12px 0; border-radius:10px; border:1px solid var(--surface2);
+    background:var(--surface); color:var(--ivory); font-weight:800; font-size:14px; letter-spacing:.04em;}
+  .embbtn.sel{border:2px solid var(--yellow); background:var(--yellow); color:#1A1405;}
+
+  .savebar{position:sticky; bottom:0; padding:12px 16px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent, var(--bg) 34%);}
+  .save{width:100%; padding:16px 0; border-radius:14px; border:none; background:var(--surface2);
+    color:var(--muted); font-size:18px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;}
+  .save.on{background:var(--yellow); color:#1A1405; box-shadow:0 4px 18px rgba(242,183,5,.35);}
+
+  .stats{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;}
+  .stat{background:var(--surface); border-radius:12px; padding:14px 12px; flex:1; min-width:96px;}
+  .stat .big{font-size:32px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums;}
+  .stat .lab{font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:.06em; text-transform:uppercase; font-weight:700;}
+  .stat .sub{font-size:11px; color:var(--muted); margin-top:2px;}
+
+  .bar{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .bar .k{width:16px; text-align:right; font-weight:800; font-size:15px;}
+  .bar .track{flex:1; height:16px; background:var(--surface2); border-radius:4px; overflow:hidden;}
+  .bar .fill{height:100%; background:var(--blue); border-radius:4px;}
+  .bar .v{width:26px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
+
+  table.cmp{width:100%; border-collapse:collapse; font-size:13px;}
+  table.cmp th{color:var(--muted); font-weight:600; padding:10px 4px; text-align:right;}
+  table.cmp th:first-child, table.cmp td:first-child{text-align:left;}
+  table.cmp td{padding:10px 4px; text-align:right; font-variant-numeric:tabular-nums; border-top:1px solid var(--surface2);}
+  table.cmp td.lado{font-weight:800; color:var(--yellow);}
+
+  .card{background:var(--surface); border-radius:12px; padding:14px 12px;}
+  .hist{display:flex; flex-direction:column; gap:6px;}
+  .hitem{background:var(--surface); border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:10px; font-size:13px;}
+  .hitem .l{font-weight:800; font-size:17px; color:var(--yellow); width:18px; flex:none;}
+  .hitem .x{background:none; border:none; color:var(--muted); font-size:16px; padding:4px;}
+  .hmeta{color:var(--muted); font-size:11px;}
+  .scr{color:var(--danger); font-weight:800;}
+
+  .sessbar{background:var(--surface); border-radius:12px; padding:12px; margin-bottom:16px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .sessbar .info{font-size:13px;}
+  .sessbar .info b{color:var(--yellow);}
+  .btn{border:1px solid var(--surface2); background:var(--surface2); color:var(--ivory);
+    border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700;}
+  .btn.export{background:var(--ok); border-color:var(--ok); color:#0E130F;}
+  .btn.ghost{background:none;}
+  .btn.warn{background:none; border:none; color:var(--danger); font-weight:800; font-size:11px; letter-spacing:.05em;}
+
+  .empty{background:var(--surface); border-radius:14px; padding:28px; text-align:center; color:var(--muted); font-size:14px; line-height:1.5;}
+  .exprow{display:flex; gap:8px; margin:4px 0 18px;}
+  .exprow button{flex:1;}
+
+  .toast{position:fixed; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    color:#0E130F; font-weight:800; font-size:13px; padding:10px 18px; border-radius:999px; z-index:50;
+    box-shadow:0 4px 14px rgba(0,0,0,.4); max-width:90vw; text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="ball1">1</div>
+    <h1>Entrenamiento de saques</h1>
+  </div>
+  <div class="tabs">
+    <button class="tab" id="tab-reg">Registrar</button>
+    <button class="tab" id="tab-stats">Estadísticas</button>
+  </div>
+  <div id="view"></div>
+</div>
+
+<script>
+"use strict";
+
+// ---------- Constantes ----------
+var KEY = "saques-html-v1";
+var LADOS = [{id:"I",label:"Izquierda"},{id:"C",label:"Centro"},{id:"D",label:"Derecha"}];
+var ZONAS = [["Z1","Z2","Z3"],["Z4","Z5","Z6"],["Z7","Z8","Z9"]];
+var ZNAME = {Z1:"Cabecera izq.",Z2:"Cabecera",Z3:"Cabecera dcha.",
+  Z4:"Centro izq.",Z5:"Centro",Z6:"Centro dcha.",
+  Z7:"Pie izq.",Z8:"Pie",Z9:"Pie dcha.",EMB:"Embocada"};
+
+// ---------- Estado ----------
+var state = { regs:[], session:null, tab:"reg", scope:"sess" };
+var form = { lado:null, bolas:null, pos1:null, claro:null, blanca:null, abierta:null, scratch:null };
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var d = JSON.parse(raw); state.regs = d.regs||[]; state.session = d.session||null; }
+  }catch(e){}
+  if(!state.session){ newSession(true); }
+}
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify({regs:state.regs, session:state.session})); }
+  catch(e){ toast("No se pudo guardar", true); }
+}
+function newSession(silent){
+  var now = new Date();
+  state.session = { id: now.getTime(), start: now.toISOString() };
+  if(!silent){ persist(); toast("Nueva sesión iniciada"); render(); }
+}
+
+// ---------- Utilidades ----------
+function el(html){ var t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstChild; }
+function pad2(n){ return (n<10?"0":"")+n; }
+function fdate(iso){ var d=new Date(iso); return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+" "+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function pct(a,b){ return b>0 ? Math.round(a/b*100)+"%" : "—"; }
+function toast(msg, err){
+  var old=document.querySelector(".toast"); if(old) old.remove();
+  var t=el('<div class="toast" style="background:'+(err?"#C0533F":"#5FA86A")+'">'+msg+'</div>');
+  document.body.appendChild(t); setTimeout(function(){ if(t)t.remove(); }, 2400);
+}
+
+// ---------- Lógica de formulario ----------
+function claroAplica(){ return form.pos1 !== "EMB"; }
+function blancaAplica(){ return form.scratch !== true; } // si hay scratch, la blanca no está en mesa
+function completo(){
+  return form.lado && form.bolas!=null && form.pos1 && form.abierta!=null && form.scratch!=null
+    && (!claroAplica() || form.claro!=null)
+    && (!blancaAplica() || form.blanca!=null);
+}
+function setF(k,v){
+  form[k]=v;
+  if(k==="pos1" && v==="EMB") form.claro=null;
+  if(k==="scratch" && v===true) form.blanca=null; // scratch => la blanca no se ubica en mesa
+  render();
+}
+function guardar(){
+  if(!completo()) return;
+  state.regs.unshift({
+    id: Date.now(), ts: new Date().toISOString(), session: state.session.id,
+    lado: form.lado, bolas: form.bolas, embocada: form.bolas>0,
+    pos1: form.pos1, claro: claroAplica()?form.claro:null,
+    blanca: blancaAplica()?form.blanca:null,
+    abierta: form.abierta, scratch: form.scratch
+  });
+  persist();
+  form = { lado:null, bolas:null, pos1:null, claro:null, blanca:null, abierta:null, scratch:null };
+  toast("Saque guardado ("+sessCount()+" en la sesión)");
+  render();
+}
+function borrarUno(id){ state.regs = state.regs.filter(function(r){return r.id!==id;}); persist(); render(); }
+function sessCount(){ var s=state.session?state.session.id:null; return state.regs.filter(function(r){return r.session===s;}).length; }
+
+// ---------- Exportación a Excel (CSV compatible) ----------
+function csvCell(v){
+  v = (v==null)?"":String(v);
+  if(/[";\n]/.test(v)) v = '"'+v.replace(/"/g,'""')+'"';
+  return v;
+}
+function buildCSV(rows){
+  var head = ["Sesion","Fecha","Hora","Lado","N bolas","Bola embocada","Posicion bola 1","Tiro claro a la 1","Posicion blanca","Mesa abierta","Scratch"];
+  var lines = [head.map(csvCell).join(";")];
+  rows.slice().reverse().forEach(function(r){ // orden cronológico ascendente
+    var d = new Date(r.ts);
+    var sd = new Date(r.session);
+    lines.push([
+      pad2(sd.getDate())+"/"+pad2(sd.getMonth()+1)+"/"+sd.getFullYear()+" "+pad2(sd.getHours())+":"+pad2(sd.getMinutes()),
+      pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+"/"+d.getFullYear(),
+      pad2(d.getHours())+":"+pad2(d.getMinutes()),
+      r.lado,
+      r.bolas,
+      r.embocada?"Si":"No",
+      ZNAME[r.pos1],
+      r.claro==null ? "No aplica" : (r.claro?"Si":"No"),
+      r.blanca==null ? "No aplica" : ZNAME[r.blanca],
+      r.abierta?"Si":"No",
+      r.scratch?"Si":"No"
+    ].map(csvCell).join(";"));
+  });
+  return "\uFEFF" + lines.join("\r\n"); // BOM para acentos en Excel
+}
+async function exportar(scope){
+  var rows = scope==="sess"
+    ? state.regs.filter(function(r){return r.session===state.session.id;})
+    : state.regs;
+  if(rows.length===0){ toast("No hay saques que exportar", true); return; }
+  var csv = buildCSV(rows);
+  var now = new Date();
+  var stamp = now.getFullYear()+"-"+pad2(now.getMonth()+1)+"-"+pad2(now.getDate())+"_"+pad2(now.getHours())+pad2(now.getMinutes());
+  var name = (scope==="sess" ? "saques_sesion_" : "saques_historico_") + stamp + ".csv";
+  var blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  var file = new File([blob], name, {type:"text/csv"});
+
+  // En iPhone: hoja de compartir -> "Guardar en Archivos"
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:name}); return; }
+    catch(e){ if(e && e.name==="AbortError") return; /* si falla, seguimos con descarga */ }
+  }
+  // Fallback: descarga directa
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href=url; a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+  toast("Archivo generado");
+}
+
+// ---------- Render ----------
+var view = document.getElementById("view");
+document.getElementById("tab-reg").onclick=function(){ state.tab="reg"; render(); };
+document.getElementById("tab-stats").onclick=function(){ state.tab="stats"; render(); };
+
+function render(){
+  document.getElementById("tab-reg").className = "tab"+(state.tab==="reg"?" on":"");
+  document.getElementById("tab-stats").className = "tab"+(state.tab==="stats"?" on":"");
+  var prev = view.scrollTop;
+  view.innerHTML = "";
+  view.appendChild(state.tab==="reg" ? renderReg() : renderStats());
+  bind();
+  window.scrollTo(0, 0);
+}
+
+function segHTML(name, options, value, disabled){
+  return '<div class="seg" data-seg="'+name+'">'+options.map(function(o){
+    var sel = value===o.id;
+    return '<button data-val="'+o.id+'" class="'+(sel?"sel":"")+'"'+(disabled?" disabled":"")+'>'+o.label+'</button>';
+  }).join("")+'</div>';
+}
+function sinoHTML(name, value, disabled){
+  return segHTML(name, [{id:"true",label:"Sí"},{id:"false",label:"No"}], value==null?null:String(value), disabled);
+}
+
+function renderReg(){
+  var emb = form.bolas==null ? null : form.bolas>0;
+  var wrap = el('<div class="pad" id="regview"></div>');
+
+  // Lado
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Lado de rotura</span></div>'+
+    segHTML("lado", LADOS, form.lado, false)+'</div>'));
+
+  // Nº bolas
+  var nballs = [0,1,2,3,4,5,6,7,8,9].map(function(n){
+    return '<button class="nball'+(form.bolas===n?" sel":"")+'" data-num="'+n+'">'+n+'</button>';
+  }).join("");
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Nº de bolas embocadas</span>'+
+    (emb!=null?'<span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:'+(emb?"#5FA86A":"#C0533F")+'">BOLA EMBOCADA: '+(emb?"SÍ":"NO")+'</span>':'')+
+    '</div><div class="nums">'+nballs+'</div></div>'));
+
+  // Posición bola 1
+  var cloth = ZONAS.map(function(f){
+    return '<div class="row">'+f.map(function(z){
+      var sel=form.pos1===z;
+      return '<button class="zone'+(sel?" sel":"")+'" data-zone="'+z+'">'+(sel?"●":"")+'</button>';
+    }).join("")+'</div>';
+  }).join("");
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Posición de la bola 1</span>'+
+    (form.pos1?'<span style="font-size:11px;color:#F2B705;font-weight:800">'+ZNAME[form.pos1]+'</span>':'')+
+    '</div><div class="table"><div class="cloth">'+cloth+'</div>'+
+    '<div class="tableft"><span>▲ Cabecera (saque)</span><span>Pie ▼</span></div></div>'+
+    '<button class="embbtn'+(form.pos1==="EMB"?" sel":"")+'" data-zone="EMB">Bola 1 embocada en el saque</button></div>'));
+
+  // Tiro claro
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Tiro claro a la 1</span>'+
+    (!claroAplica()?'<span style="font-size:11px;color:#8FA396">No aplica (la 1 se embocó)</span>':'')+
+    '</div>'+sinoHTML("claro", form.claro, !claroAplica())+'</div>'));
+
+  // Mesa abierta
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Mesa abierta</span></div>'+sinoHTML("abierta", form.abierta, false)+'</div>'));
+
+  // Scratch
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Scratch</span></div>'+sinoHTML("scratch", form.scratch, false)+'</div>'));
+
+  // Posición de la blanca (no aplica si hubo scratch)
+  var bAplica = blancaAplica();
+  var clothB = ZONAS.map(function(f){
+    return '<div class="row">'+f.map(function(z){
+      var sel=form.blanca===z;
+      return '<button class="zone'+(sel?" selw":"")+'" data-zoneb="'+z+'"'+(bAplica?"":" disabled")+'>'+(sel?"●":"")+'</button>';
+    }).join("")+'</div>';
+  }).join("");
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Posición de la blanca</span>'+
+    (!bAplica
+      ? '<span style="font-size:11px;color:#8FA396">No aplica (scratch)</span>'
+      : (form.blanca?'<span style="font-size:11px;color:#EDE8DC;font-weight:800">'+ZNAME[form.blanca]+'</span>':''))+
+    '</div><div class="table"'+(bAplica?"":' style="opacity:.4"')+'><div class="cloth">'+clothB+'</div>'+
+    '<div class="tableft"><span>▲ Cabecera (saque)</span><span>Pie ▼</span></div></div></div>'));
+
+  // Guardar
+  var ok = completo();
+  wrap.appendChild(el(
+    '<div class="savebar"><button class="save'+(ok?" on":"")+'" id="saveBtn"'+(ok?"":" disabled")+'>'+
+    (ok?"Guardar saque":"Completa todos los campos")+'</button></div>'));
+
+  return wrap;
+}
+
+function renderStats(){
+  var wrap = el('<div class="pad"></div>');
+
+  // Barra de sesión + exportación (siempre visible)
+  wrap.appendChild(el(
+    '<div class="sessbar"><div class="info">Sesión actual · inicio <b>'+fdate(state.session.start)+'</b><br>'+
+    sessCount()+' saque'+(sessCount()!==1?"s":"")+' · '+state.regs.length+' en total</div>'+
+    '<button class="btn ghost" id="newSess">Nueva<br>sesión</button></div>'));
+
+  wrap.appendChild(el(
+    '<div class="exprow">'+
+    '<button class="btn export" id="expSess">⬇︎ Exportar sesión a Excel</button>'+
+    '<button class="btn" id="expAll">⬇︎ Todo</button></div>'));
+
+  if(state.regs.length===0){
+    wrap.appendChild(el('<div class="empty">Aún no hay saques registrados.<br>Registra el primero en la pestaña «Registrar».</div>'));
+    return wrap;
+  }
+
+  // Alcance de estadísticas
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Ver estadísticas de</span></div>'+
+    segHTML("scope", [{id:"sess",label:"Sesión actual"},{id:"all",label:"Histórico"}], state.scope, false)+'</div>'));
+
+  var base = state.scope==="sess"
+    ? state.regs.filter(function(r){return r.session===state.session.id;})
+    : state.regs;
+
+  if(base.length===0){
+    wrap.appendChild(el('<div class="empty">No hay saques en esta sesión todavía.</div>'));
+    return wrap;
+  }
+
+  var n=base.length;
+  var suma=base.reduce(function(a,r){return a+r.bolas;},0);
+  var conClaro=base.filter(function(r){return r.claro!==null;});
+  var media=(suma/n).toFixed(2).replace(".",",");
+  var efect=pct(base.filter(function(r){return r.embocada;}).length, n);
+
+  wrap.appendChild(el(
+    '<div class="stats">'+
+    '<div class="stat"><div class="big">'+n+'</div><div class="lab">Saques</div></div>'+
+    '<div class="stat"><div class="big" style="color:#F2B705">'+efect+'</div><div class="lab">Efectividad</div><div class="sub">≥1 bola</div></div>'+
+    '<div class="stat"><div class="big">'+media+'</div><div class="lab">Media bolas</div></div></div>'));
+  wrap.appendChild(el(
+    '<div class="stats" style="margin-bottom:22px">'+
+    '<div class="stat"><div class="big">'+pct(conClaro.filter(function(r){return r.claro;}).length, conClaro.length)+'</div><div class="lab">Tiro claro a la 1</div><div class="sub">sobre '+conClaro.length+' aplic.</div></div>'+
+    '<div class="stat"><div class="big">'+pct(base.filter(function(r){return r.abierta;}).length,n)+'</div><div class="lab">Mesa abierta</div></div>'+
+    '<div class="stat"><div class="big" style="color:#C0533F">'+pct(base.filter(function(r){return r.scratch;}).length,n)+'</div><div class="lab">Scratch</div></div></div>'));
+
+  // Mapa de calor bola 1
+  var heat={}; base.forEach(function(r){ if(r.pos1!=="EMB") heat[r.pos1]=(heat[r.pos1]||0)+1; });
+  var emb1=base.filter(function(r){return r.pos1==="EMB";}).length;
+  var maxHeat=Math.max.apply(null,[0].concat(Object.keys(heat).map(function(k){return heat[k];})));
+  var clothHeat = ZONAS.map(function(f){
+    return '<div class="row">'+f.map(function(z){
+      var v=heat[z]||0; var h=maxHeat>0?v/maxHeat:0;
+      var bg='rgba(242,183,5,'+(0.06+h*0.85).toFixed(3)+')';
+      var col=h>0.5?"#1A1405":"#EDE8DC";
+      return '<div class="zone heat" style="background:'+bg+';color:'+col+'">'+(v>0?v:"")+'</div>';
+    }).join("")+'</div>';
+  }).join("");
+  wrap.appendChild(el(
+    '<div class="field"><div class="flabel"><span>Dónde queda la bola 1</span>'+
+    (emb1>0?'<span style="font-size:11px;color:#F2B705;font-weight:800">Embocada: '+emb1+' ('+pct(emb1,n)+')</span>':'')+
+    '</div><div class="table"><div class="cloth">'+clothHeat+'</div>'+
+    '<div class="tableft"><span>▲ Cabecera</span><span>Pie ▼</span></div></div></div>'));
+
+  // Mapa de calor de la blanca (solo saques sin scratch)
+  var heatB={}; var bDatos=0;
+  base.forEach(function(r){ if(r.blanca){ heatB[r.blanca]=(heatB[r.blanca]||0)+1; bDatos++; } });
+  var scratchN=base.filter(function(r){return r.scratch;}).length;
+  var maxHeatB=Math.max.apply(null,[0].concat(Object.keys(heatB).map(function(k){return heatB[k];})));
+  var clothHeatB = ZONAS.map(function(f){
+    return '<div class="row">'+f.map(function(z){
+      var v=heatB[z]||0; var h=maxHeatB>0?v/maxHeatB:0;
+      var bg='rgba(237,232,220,'+(0.05+h*0.8).toFixed(3)+')';
+      var col=h>0.5?"#14100A":"#EDE8DC";
+      return '<div class="zone heat" style="background:'+bg+';color:'+col+'">'+(v>0?v:"")+'</div>';
+    }).join("")+'</div>';
+  }).join("");
+  if(bDatos>0 || scratchN>0){
+    wrap.appendChild(el(
+      '<div class="field"><div class="flabel"><span>Dónde queda la blanca</span>'+
+      (scratchN>0?'<span style="font-size:11px;color:#C0533F;font-weight:800">Scratch: '+scratchN+' ('+pct(scratchN,n)+')</span>':'')+
+      '</div><div class="table"><div class="cloth">'+clothHeatB+'</div>'+
+      '<div class="tableft"><span>▲ Cabecera</span><span>Pie ▼</span></div></div></div>'));
+  }
+
+  // Distribución
+  var dist={}; base.forEach(function(r){ dist[r.bolas]=(dist[r.bolas]||0)+1; });
+  var keys=Object.keys(dist).map(Number).sort(function(a,b){return a-b;});
+  var maxDist=Math.max.apply(null,[0].concat(keys.map(function(k){return dist[k];})));
+  var bars=keys.map(function(k){
+    return '<div class="bar"><span class="k">'+k+'</span><div class="track"><div class="fill" style="width:'+(dist[k]/maxDist*100)+'%"></div></div><span class="v">'+dist[k]+'</span></div>';
+  }).join("");
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Distribución de bolas embocadas</span></div><div class="card">'+bars+'</div></div>'));
+
+  // Comparativa por lado (siempre sobre el alcance elegido)
+  var filas=LADOS.map(function(l){
+    var s=base.filter(function(r){return r.lado===l.id;});
+    var sc=s.filter(function(r){return r.claro!==null;});
+    var m=s.length?(s.reduce(function(a,r){return a+r.bolas;},0)/s.length).toFixed(2).replace(".",","):"—";
+    return '<tr><td class="lado">'+l.id+'</td><td>'+s.length+'</td><td>'+pct(s.filter(function(r){return r.embocada;}).length,s.length)+
+      '</td><td>'+m+'</td><td>'+pct(sc.filter(function(r){return r.claro;}).length,sc.length)+
+      '</td><td>'+pct(s.filter(function(r){return r.abierta;}).length,s.length)+
+      '</td><td>'+pct(s.filter(function(r){return r.scratch;}).length,s.length)+'</td></tr>';
+  }).join("");
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Comparativa por lado</span></div>'+
+    '<div class="card" style="overflow-x:auto"><table class="cmp"><thead><tr>'+
+    '<th>Lado</th><th>N</th><th>Efect.</th><th>Media</th><th>Claro</th><th>Abierta</th><th>Scr.</th>'+
+    '</tr></thead><tbody>'+filas+'</tbody></table></div></div>'));
+
+  // Historial
+  var items=base.slice(0,40).map(function(r){
+    return '<div class="hitem"><span class="l">'+r.lado+'</span><div style="flex:1;line-height:1.5">'+
+      '<div>'+r.bolas+' bola'+(r.bolas!==1?"s":"")+' · Bola 1: '+ZNAME[r.pos1]+
+      (r.claro!==null?' · Claro: '+(r.claro?"Sí":"No"):"")+'</div>'+
+      '<div class="hmeta">'+(r.blanca?"Blanca: "+ZNAME[r.blanca]+" · ":"")+(r.abierta?"Mesa abierta":"Mesa no abierta")+
+      (r.scratch?' · <span class="scr">SCRATCH</span>':"")+' · '+fdate(r.ts)+'</div></div>'+
+      '<button class="x" data-del="'+r.id+'">✕</button></div>';
+  }).join("");
+  wrap.appendChild(el('<div class="field"><div class="flabel"><span>Historial ('+base.length+')</span>'+
+    '<button class="btn warn" id="delAll">BORRAR TODO</button></div><div class="hist">'+items+
+    (base.length>40?'<div style="text-align:center;color:#8FA396;font-size:12px;padding:6px">Mostrando los 40 más recientes</div>':"")+
+    '</div></div>'));
+
+  return wrap;
+}
+
+// ---------- Enlazar eventos tras cada render ----------
+function bind(){
+  // Segmentos genéricos
+  view.querySelectorAll('[data-seg]').forEach(function(seg){
+    seg.querySelectorAll("button").forEach(function(b){
+      if(b.disabled) return;
+      b.onclick=function(){
+        var name=seg.getAttribute("data-seg"); var val=b.getAttribute("data-val");
+        if(name==="scope"){ state.scope=val; render(); return; }
+        var parsed = (val==="true")?true:(val==="false")?false:val;
+        setF(name, parsed);
+      };
+    });
+  });
+  // Números
+  view.querySelectorAll("[data-num]").forEach(function(b){ b.onclick=function(){ setF("bolas", parseInt(b.getAttribute("data-num"),10)); }; });
+  // Zonas
+  view.querySelectorAll("[data-zone]").forEach(function(b){ b.onclick=function(){ setF("pos1", b.getAttribute("data-zone")); }; });
+  view.querySelectorAll("[data-zoneb]").forEach(function(b){ if(b.disabled) return; b.onclick=function(){ setF("blanca", b.getAttribute("data-zoneb")); }; });
+  // Guardar
+  var sb=document.getElementById("saveBtn"); if(sb) sb.onclick=guardar;
+  // Sesión / export
+  var ns=document.getElementById("newSess"); if(ns) ns.onclick=function(){ newSession(false); };
+  var es=document.getElementById("expSess"); if(es) es.onclick=function(){ exportar("sess"); };
+  var ea=document.getElementById("expAll"); if(ea) ea.onclick=function(){ exportar("all"); };
+  // Borrados
+  view.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ borrarUno(parseInt(b.getAttribute("data-del"),10)); }; });
+  var da=document.getElementById("delAll"); if(da) da.onclick=function(){
+    if(confirm("¿Borrar TODO el historial? Esto no se puede deshacer. Exporta antes si quieres conservarlo.")){
+      state.regs=[]; persist(); toast("Historial borrado"); render();
+    }
+  };
+}
+
+// ---------- Arranque ----------
+load();
+render();
+</script>
+</body>
+</html>
